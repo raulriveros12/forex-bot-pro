@@ -14,18 +14,19 @@
 <div class="notice"><b>Conexión de mercado:</b> esta versión consulta cotizaciones y velas desde biquote (feed ScoreCM/MT5), sin API key. Los precios pueden diferir de Libertex. No ejecuta operaciones automáticamente.</div>
 <section class="card">
 <div class="row"><div><label for="symbol">Instrumento</label><select id="symbol"><option>EUR/USD</option><option>GBP/USD</option><option>USD/JPY</option><option>GBP/JPY</option><option>AUD/USD</option><option>XAU/USD</option></select></div><div><label for="timeframe">Temporalidad de entrada</label><select id="timeframe"><option value="1min">M1 · 1 minuto</option><option value="5min">M5 · 5 minutos</option><option value="15min">M15 · 15 minutos</option></select></div></div>
+<div style="margin-top:10px"><label for="minDistance">Distancia mínima de entrada (ajustable según Libertex)</label><input id="minDistance" type="number" step="any" value="0.00018"><p class="small">EUR/USD: punto de partida 0.00018. Ajusta según la distancia mínima que indique Libertex para cada instrumento.</p></div>
 <div class="status"><span class="pill" id="state">● SIN CONECTAR</span><span class="small" id="updated">Proveedor: biquote · sin clave</span></div>
 <div class="signal wait" id="signal"><div class="market" id="pair">EUR/USD</div><div class="call" id="call">ESPERAR</div><div class="price" id="price">—</div><div class="market" id="desc">Todavía no se han descargado datos reales</div></div>
 <div class="three" style="margin-top:10px"><div class="metric"><span>RSI (14) M1</span><strong id="rsi">—</strong></div><div class="metric"><span>EMA 50 M1</span><strong id="ema50">—</strong></div><div class="metric"><span>EMA 200 M1</span><strong id="ema200">—</strong></div></div>
 <hr><div class="three"><div class="metric"><span>Entrada orientativa</span><strong id="entry">—</strong></div><div class="metric"><span>Stop Loss (SL)</span><strong id="sl">—</strong></div><div class="metric"><span>Take Profit (TP)</span><strong id="tp">—</strong></div></div>
 <hr><div class="row"><div class="metric"><span>Confirmación de tendencia M5</span><strong id="confirm">—</strong></div><div class="metric"><span>ATR(14) temporalidad elegida</span><strong id="atr">—</strong></div></div><div class="three" style="margin-top:8px"><div class="metric"><span>RSI (14) M5</span><strong id="rsi5">—</strong></div><div class="metric"><span>EMA 50 M5</span><strong id="ema505">—</strong></div><div class="metric"><span>EMA 200 M5</span><strong id="ema2005">—</strong></div></div>
-<p class="small">Filtro mejorado: alineación EMA50/EMA200, precio respecto a EMA50 y RSI dentro de una zona de impulso tanto en la temporalidad elegida como en M5. SL basado en ATR y TP objetivo 1.5R. Son señales técnicas orientativas, no garantía de rendimiento.</p>
+<p class="small">Filtro mejorado: alineación EMA50/EMA200, precio respecto a EMA50 y RSI dentro de una zona de impulso tanto en la temporalidad elegida como en M5. Entrada desplazada por distancia mínima configurable; SL basado en ATR y TP objetivo 1.5R. El historial marca TP/SL cuando se verifica en velas posteriores. Las señales son orientativas, no garantía.</p>
 </section>
 <section class="card"><h3 style="margin:0 0 8px">Datos de mercado</h3><p class="small">Fuente: biquote API (feed ScoreCM/MT5). No necesitas API key ni cuenta adicional para esta prueba. Pulsa “Analizar mercado” para descargar cotización y velas.</p>
 <div class="row"><button id="analyze">Analizar mercado</button><button class="secondary" id="clear" type="button">Restablecer</button></div>
 <label class="toggleline"><input id="autoRefresh" type="checkbox"> Actualizar automáticamente cada 60 segundos</label>
 <p class="small">El proveedor es externo a Libertex. Verifica siempre el precio y spread en la plataforma antes de considerar una operación.</p><div id="message" class="small" role="status" style="margin-top:8px"></div></section>
-<section class="card"><h3 style="margin:0 0 8px">Historial de señales</h3><p class="small">Las señales se registran en esta sesión, por instrumento y vela analizada.</p><div id="history"><div class="small">Todavía no hay señales registradas.</div></div><button class="secondary" id="clearHistory" type="button">Limpiar historial</button></section><footer>Forex Bot Pro · Herramienta educativa<br><strong style="color:var(--text);font-size:13px">Desarrollado para Raul Riveros</strong><br>Confirma precios, spread y condiciones directamente en Libertex.</footer></main>
+<section class="card"><h3 style="margin:0 0 8px">Historial de señales</h3><p class="small">Se conservan las últimas 10 señales de esta sesión. ✔️ TP alcanzado · ❌ SL alcanzado · ⏳ pendiente.</p><div id="history"><div class="small">Todavía no hay señales registradas.</div></div><button class="secondary" id="clearHistory" type="button">Limpiar historial</button></section><footer>Forex Bot Pro · Herramienta educativa<br><strong style="color:var(--text);font-size:13px">Desarrollado para Raul Riveros</strong><br>Confirma precios, spread y condiciones directamente en Libertex.</footer></main>
 <script>
 const $=id=>document.getElementById(id);
 const fmt=(n,s)=>Number(n).toLocaleString("en-US",{minimumFractionDigits:s==="XAU"?2:s==="JPY"?3:5,maximumFractionDigits:s==="XAU"?2:s==="JPY"?3:5});
@@ -38,20 +39,41 @@ async function fetchQuote(symbol){const url="https://biquote.io/api/"+apiSymbol(
 function assess(candles){let closes=candles.map(x=>x.c);return {last:candles[candles.length-1],e50:ema(closes,50),e200:ema(closes,200),r:rsi(closes),a:atr(candles)}}
 function setText(id,v){$(id).textContent=v}
 let signalHistory=[],lastHistoryKey="";
-function addHistory(sym,interval,sig,price,time){
+function renderHistory(){
+ const host=$("history");host.innerHTML="";
+ if(!signalHistory.length){host.innerHTML='<div class="small">Todavía no hay señales registradas.</div>';return}
+ signalHistory.forEach(item=>{
+  const row=document.createElement("div");row.className="history-row";
+  const left=document.createElement("span");left.textContent=item.sym+" · "+item.interval.toUpperCase()+" · "+item.time;
+  const right=document.createElement("span");right.className=item.sig.startsWith("BUY")?"buy-text":"sell-text";
+  right.textContent=(item.result==="TP"?"✔️":item.result==="SL"?"❌":item.result==="AMBIGUOUS"?"⚠️":"⏳")+" "+item.sig+" @ "+item.entry+" | SL "+item.sl+" | TP "+item.tp;
+  row.append(left,right);host.appendChild(row);
+ });
+}
+function addHistory(sym,interval,sig,entry,sl,tp,time){
  const key=sym+"|"+interval+"|"+time;
  if(key===lastHistoryKey)return;
  lastHistoryKey=key;
  if(sig==="ESPERAR")return;
- signalHistory.unshift({sym,interval,sig,price,time});
- signalHistory=signalHistory.slice(0,20);
- const host=$("history");host.innerHTML="";
+ signalHistory.unshift({sym,interval,sig,entry,sl,tp,time,result:"PENDING"});
+ signalHistory=signalHistory.slice(0,10);
+ renderHistory();
+}
+function updateOutcomes(bars){
  signalHistory.forEach(item=>{
-  const row=document.createElement("div");row.className="history-row";
-  const left=document.createElement("span");left.textContent=item.sym+" · "+item.interval.toUpperCase()+" · "+item.time;
-  const right=document.createElement("span");right.className=item.sig.startsWith("BUY")?"buy-text":"sell-text";right.textContent=item.sig+" @ "+item.price;
-  row.append(left,right);host.appendChild(row);
+  if(item.result!=="PENDING")return;
+  const from=Date.parse(item.time);
+  const sl=Number(item.slRaw),tp=Number(item.tpRaw);
+  const relevant=bars.filter(c=>Date.parse(c.time)>from);
+  for(const c of relevant){
+   const hitSL=item.sig.startsWith("BUY")?c.l<=sl:c.h>=sl;
+   const hitTP=item.sig.startsWith("BUY")?c.h>=tp:c.l<=tp;
+   if(hitSL&&hitTP){item.result="AMBIGUOUS";break}
+   if(hitTP){item.result="TP";break}
+   if(hitSL){item.result="SL";break}
+  }
  });
+ renderHistory();
 }
 async function analyze(){
 const sym=$("symbol").value, interval=$("timeframe").value;const compact=sym==="XAU/USD"?"XAU":sym.includes("JPY")?"JPY":"FX";
@@ -65,10 +87,12 @@ const rsiBull5=b.r>=50&&b.r<=65,rsiBear5=b.r>=35&&b.r<=50;
 let sig="ESPERAR",cls="wait",desc="Confirmación incompleta M1/M5: esperar";
 if(bullish1&&bullish5&&rsiBull1&&rsiBull5){sig="BUY · COMPRA";cls="";desc="M1 y M5 alcistas: EMA alineadas, precio sobre EMA50 y RSI confirmado"}
 else if(bearish1&&bearish5&&rsiBear1&&rsiBear5){sig="SELL · VENTA";cls="sell";desc="M1 y M5 bajistas: EMA alineadas, precio bajo EMA50 y RSI confirmado"}
-const p=q.price, risk=Math.max(a.a*1.5,Number.EPSILON), sl=sig.startsWith("BUY")?p-risk:sig.startsWith("SELL")?p+risk:null,tp=sig.startsWith("BUY")?p+risk*1.5:sig.startsWith("SELL")?p-risk*1.5:null;
-$("signal").className="signal "+cls;setText("pair",sym+" · "+interval.toUpperCase());setText("call",sig);setText("price",fmt(p,compact));setText("desc",desc);setText("rsi",a.r.toFixed(1));setText("ema50",fmt(a.e50,compact));setText("ema200",fmt(a.e200,compact));setText("entry",fmt(p,compact));setText("sl",sl===null?"—":fmt(sl,compact));setText("tp",tp===null?"—":fmt(tp,compact));setText("confirm",bullish5?"ALCISTA + RSI":bearish5?"BAJISTA + RSI":"SIN CONFIRMAR");setText("rsi5",b.r.toFixed(1));setText("ema505",fmt(b.e50,compact));setText("ema2005",fmt(b.e200,compact));setText("atr",fmt(a.a,compact));setText("state","● DATOS RECIBIDOS");const quoteDate=new Date(q.time);const quoteTime=Number.isNaN(quoteDate.getTime())?q.time:new Intl.DateTimeFormat("es-PY",{timeZone:"America/Asuncion",day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false}).format(quoteDate);setText("updated","Cotización: "+quoteTime+" (hora Paraguay) · fuente: "+q.source);addHistory(sym,interval,sig,fmt(p,compact),a.last.time);setText("message","Análisis completado con biquote. Bid/Ask: "+(Number.isFinite(q.bid)?fmt(q.bid,compact):"—")+" / "+(Number.isFinite(q.ask)?fmt(q.ask,compact):"—")+". Confirma precio y spread en Libertex.");
+const current=q.price, gap=Math.max(0,Number($("minDistance").value)||0), isBuy=sig.startsWith("BUY"), isSell=sig.startsWith("SELL");
+const p=isBuy?Math.max(current+(Number.isFinite(q.ask)?q.ask-current:0),current+gap):isSell?Math.min(current-(current-(Number.isFinite(q.bid)?q.bid:current)),current-gap):current;
+const risk=Math.max(a.a*1.5,Number.EPSILON), sl=isBuy?p-risk:isSell?p+risk:null,tp=isBuy?p+risk*1.5:isSell?p-risk*1.5:null;
+$("signal").className="signal "+cls;setText("pair",sym+" · "+interval.toUpperCase());setText("call",sig);setText("price",fmt(p,compact));setText("desc",desc);setText("rsi",a.r.toFixed(1));setText("ema50",fmt(a.e50,compact));setText("ema200",fmt(a.e200,compact));setText("entry",fmt(p,compact));setText("sl",sl===null?"—":fmt(sl,compact));setText("tp",tp===null?"—":fmt(tp,compact));setText("confirm",bullish5?"ALCISTA + RSI":bearish5?"BAJISTA + RSI":"SIN CONFIRMAR");setText("rsi5",b.r.toFixed(1));setText("ema505",fmt(b.e50,compact));setText("ema2005",fmt(b.e200,compact));setText("atr",fmt(a.a,compact));setText("state","● DATOS RECIBIDOS");const quoteDate=new Date(q.time);const quoteTime=Number.isNaN(quoteDate.getTime())?q.time:new Intl.DateTimeFormat("es-PY",{timeZone:"America/Asuncion",day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false}).format(quoteDate);setText("updated","Cotización: "+quoteTime+" (hora Paraguay) · fuente: "+q.source);addHistory(sym,interval,sig,fmt(p,compact),sl===null?"—":fmt(sl,compact),tp===null?"—":fmt(tp,compact),a.last.time);if(sl!==null&&tp!==null){signalHistory.forEach(it=>{if(it.time===a.last.time&&it.sym===sym&&it.interval===interval){it.slRaw=sl;it.tpRaw=tp}});updateOutcomes(m1);}setText("message","Análisis completado con biquote. Bid/Ask: "+(Number.isFinite(q.bid)?fmt(q.bid,compact):"—")+" / "+(Number.isFinite(q.ask)?fmt(q.ask,compact):"—")+". Confirma precio y spread en Libertex.");
 }catch(e){setText("state","● ERROR / SIN DATOS");setText("message","No se pudo obtener el análisis: "+e.message+" · Revisa API key, cuota y disponibilidad del símbolo/intervalo.");setText("desc","No hay análisis actual. No operar usando datos incompletos.");}finally{$("analyze").disabled=false}}
-$("analyze").addEventListener("click",analyze);$("symbol").addEventListener("change",()=>{setText("pair",$("symbol").value);setText("call","ESPERAR");setText("desc","Pulsa Analizar mercado para descargar nuevas velas.")});$("timeframe").addEventListener("change",()=>setText("desc","Pulsa Analizar mercado para descargar nuevas velas."));$("clear").addEventListener("click",()=>{setText("message","Proveedor biquote activo; no hay clave almacenada.");setText("call","ESPERAR");});
-$("clearHistory").addEventListener("click",()=>{signalHistory=[];lastHistoryKey="";$("history").innerHTML='<div class="small">Todavía no hay señales registradas.</div>';});
+$("analyze").addEventListener("click",analyze);$("symbol").addEventListener("change",()=>{const s=$("symbol").value;$("minDistance").value=s==="XAU/USD"?"1.00":s.includes("JPY")?"0.018":"0.00018";setText("pair",s);setText("call","ESPERAR");setText("desc","Pulsa Analizar mercado para descargar nuevas velas.")});$("timeframe").addEventListener("change",()=>setText("desc","Pulsa Analizar mercado para descargar nuevas velas."));$("clear").addEventListener("click",()=>{setText("message","Proveedor biquote activo; no hay clave almacenada.");setText("call","ESPERAR");});
+$("clearHistory").addEventListener("click",()=>{signalHistory=[];lastHistoryKey="";renderHistory();});
 setInterval(()=>{if($("autoRefresh").checked&&!$("analyze").disabled)analyze()},60000);
 </script></body></html>
