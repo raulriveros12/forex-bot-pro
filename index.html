@@ -9,13 +9,13 @@
 .toggleline input{width:20px;height:20px;accent-color:#3472cf}
 @media(max-width:420px){.row{grid-template-columns:1fr}.three{grid-template-columns:repeat(3,1fr)}}
 </style></head>
-<body><header><div class="wrap"><h1>⚡ Forex Bot Pro</h1><p>Analizador técnico para operar manualmente en Libertex · Forex + Oro</p></div></header>
+<body><header><div class="wrap"><h1>⚡ Forex Bot Pro</h1><p>Analizador técnico para operar manualmente en Libertex · Forex + Oro + Bitcoin</p></div></header>
 <main>
 <div class="notice"><b>Conexión de mercado:</b> esta versión consulta cotizaciones y velas desde biquote (feed ScoreCM/MT5), sin API key. Los precios pueden diferir de Libertex. No ejecuta operaciones automáticamente.</div>
 <section class="card">
-<div class="row"><div><label for="symbol">Instrumento</label><select id="symbol"><option>EUR/USD</option><option>GBP/USD</option><option>USD/JPY</option><option>GBP/JPY</option><option>AUD/USD</option><option>XAU/USD</option></select></div><div><label for="timeframe">Temporalidad de entrada</label><select id="timeframe"><option value="1min">M1 · 1 minuto</option><option value="5min">M5 · 5 minutos</option><option value="15min">M15 · 15 minutos</option></select></div></div>
-<div style="margin-top:10px"><label for="minDistance">Distancia mínima de entrada (ajustable según Libertex)</label><input id="minDistance" type="number" step="any" value="0.00018"><p class="small">EUR/USD: punto de partida 0.00018. Ajusta según la distancia mínima que indique Libertex para cada instrumento.</p></div>
-<div style="margin-top:10px"><label for="minLevelDistance">Distancia mínima para SL y TP (según Libertex)</label><input id="minLevelDistance" type="number" step="any" value="0.00020"><p class="small">Se aplica un margen de seguridad del 25%: EUR/USD inicia en 0.00025 para evitar que SL/TP queden demasiado cerca. Ajusta si Libertex exige más.</p></div>
+<div class="row"><div><label for="symbol">Instrumento</label><select id="symbol"><option>EUR/USD</option><option>GBP/USD</option><option>USD/JPY</option><option>GBP/JPY</option><option>AUD/USD</option><option>XAU/USD</option><option>BTC/USD</option></select></div><div><label for="timeframe">Temporalidad de entrada</label><select id="timeframe"><option value="1min">M1 · 1 minuto</option><option value="5min">M5 · 5 minutos</option><option value="15min">M15 · 15 minutos</option></select></div></div>
+<div style="margin-top:10px"><label for="minDistance">Distancia mínima de entrada (ajustable según Libertex)</label><input id="minDistance" type="number" step="any" value="0.00018"><p class="small">EUR/USD: 0.00018; BTC/USD: punto inicial 5.00 USD. Ajusta según la distancia mínima que indique Libertex para cada instrumento.</p></div>
+<div style="margin-top:10px"><label for="minLevelDistance">Distancia mínima para SL y TP (según Libertex)</label><input id="minLevelDistance" type="number" step="any" value="0.00020"><p class="small">Puntos de partida editables: EUR/USD 0.00020 y BTC/USD 10.00 USD. Ajusta según la distancia mínima que indique Libertex; el margen puede variar por contrato.</p></div>
 <div class="row" style="margin-top:10px"><div><label for="rr">Objetivo riesgo/beneficio</label><select id="rr"><option value="1.5">1:1.5 · Moderado</option><option value="2">1:2 · Amplio</option></select></div><div><label for="amount">Monto (US$)</label><input id="amount" type="number" min="1" step="1" value="10"></div></div>
 <div style="margin-top:10px"><label for="multiplier">Multiplicador Libertex (×)</label><input id="multiplier" type="number" min="1" step="1" value="25"></div>
 <div class="row" style="margin-top:10px"><div class="metric"><span>Beneficio estimado al TP*</span><strong id="profitEst">—</strong></div><div class="metric"><span>Pérdida estimada al SL*</span><strong id="lossEst">—</strong></div></div>
@@ -25,7 +25,7 @@
 <div class="three" style="margin-top:10px"><div class="metric"><span>RSI (14) M1</span><strong id="rsi">—</strong></div><div class="metric"><span>EMA 50 M1</span><strong id="ema50">—</strong></div><div class="metric"><span>EMA 200 M1</span><strong id="ema200">—</strong></div></div>
 <hr><div class="three"><div class="metric"><span>Entrada orientativa</span><strong id="entry">—</strong></div><div class="metric"><span>Stop Loss (SL)</span><strong id="sl">—</strong></div><div class="metric"><span>Take Profit (TP)</span><strong id="tp">—</strong></div></div>
 <hr><div class="row"><div class="metric"><span>Confirmación de tendencia M5</span><strong id="confirm">—</strong></div><div class="metric"><span>ATR(14) temporalidad elegida</span><strong id="atr">—</strong></div></div><div class="three" style="margin-top:8px"><div class="metric"><span>RSI (14) M5</span><strong id="rsi5">—</strong></div><div class="metric"><span>EMA 50 M5</span><strong id="ema505">—</strong></div><div class="metric"><span>EMA 200 M5</span><strong id="ema2005">—</strong></div></div>
-<p class="small">Filtro mejorado: alineación EMA50/EMA200, precio respecto a EMA50 y RSI dentro de una zona de impulso tanto en la temporalidad elegida como en M5. Entrada desplazada por distancia mínima configurable; SL basado en ATR y TP objetivo 1.5R. El historial marca TP/SL cuando se verifica en velas posteriores. Las señales son orientativas, no garantía.</p>
+<p class="small">Filtro V7: tendencia EMA50/EMA200 confirmada en M1 y M5. La entrada ya no persigue el precio: propone BUY LIMIT cerca de EMA50 durante retroceso alcista o SELL LIMIT cerca de EMA50 durante retroceso bajista, siempre a distancia mínima configurada. SL basado en ATR y TP por relación riesgo/beneficio. El historial marca TP/SL cuando se verifica en velas posteriores. Las señales son orientativas, no garantía.</p>
 </section>
 <section class="card"><h3 style="margin:0 0 8px">Datos de mercado</h3><p class="small">Fuente: biquote API (feed ScoreCM/MT5). No necesitas API key ni cuenta adicional para esta prueba. Pulsa “Analizar mercado” para descargar cotización y velas.</p>
 <div class="row"><button id="analyze">Analizar mercado</button><button class="secondary" id="clear" type="button">Restablecer</button></div>
@@ -34,7 +34,7 @@
 <section class="card"><h3 style="margin:0 0 8px">Historial de señales</h3><p class="small">Se conservan las últimas 10 señales de esta sesión. ✔️ TP alcanzado · ❌ SL alcanzado · ⏳ pendiente.</p><div id="history"><div class="small">Todavía no hay señales registradas.</div></div><button class="secondary" id="clearHistory" type="button">Limpiar historial</button></section><footer>Forex Bot Pro · Herramienta educativa<br><strong style="color:var(--text);font-size:13px">Desarrollado para Raul Riveros</strong><br>Confirma precios, spread y condiciones directamente en Libertex.</footer></main>
 <script>
 const $=id=>document.getElementById(id);
-const fmt=(n,s)=>Number(n).toLocaleString("en-US",{minimumFractionDigits:s==="XAU"?2:s==="JPY"?3:5,maximumFractionDigits:s==="XAU"?2:s==="JPY"?3:5});
+const fmt=(n,s)=>Number(n).toLocaleString("en-US",{minimumFractionDigits:s==="BTC"||s==="XAU"?2:s==="JPY"?3:5,maximumFractionDigits:s==="BTC"||s==="XAU"?2:s==="JPY"?3:5});
 function ema(vals,period){if(vals.length<period)return NaN;let k=2/(period+1),v=vals.slice(0,period).reduce((a,b)=>a+b,0)/period;for(let i=period;i<vals.length;i++)v=vals[i]*k+v*(1-k);return v}
 function rsi(vals,period=14){if(vals.length<=period)return NaN;let gain=0,loss=0;for(let i=1;i<=period;i++){let d=vals[i]-vals[i-1];gain+=Math.max(d,0);loss+=Math.max(-d,0)}gain/=period;loss/=period;for(let i=period+1;i<vals.length;i++){let d=vals[i]-vals[i-1];gain=(gain*(period-1)+Math.max(d,0))/period;loss=(loss*(period-1)+Math.max(-d,0))/period}return loss===0?100:100-100/(1+gain/loss)}
 function atr(candles,period=14){if(candles.length<=period)return NaN;let tr=[];for(let i=1;i<candles.length;i++){let c=candles[i],prev=candles[i-1];tr.push(Math.max(c.h-c.l,Math.abs(c.h-prev.c),Math.abs(c.l-prev.c)))}return tr.slice(-period).reduce((a,b)=>a+b,0)/period}
@@ -48,11 +48,10 @@ function fxMarketStatus(){
  const open=(day==="Sun"&&mins>=17*60)||(day==="Mon"||day==="Tue"||day==="Wed"||day==="Thu")||(day==="Fri"&&mins<17*60);
  return {open,day,hour,minute};
 }
-function setMarketHours(){
- const m=fxMarketStatus(),el=$("marketHours");
- el.textContent=m.open?"● MERCADO FOREX: ABIERTO":"● MERCADO FOREX: CERRADO";
- el.style.background=m.open?"#183d31":"#4a2730";el.style.color=m.open?"#7ce6b8":"#ff9aaa";
- return m;
+function setMarketHours(symbol){
+ const el=$("marketHours");
+ if(symbol==="BTC/USD"){const m={open:true,crypto:true};el.textContent="● MERCADO CRYPTO: ABIERTO 24/7";el.style.background="#183d31";el.style.color="#7ce6b8";return m;}
+ const m=fxMarketStatus();el.textContent=m.open?"● MERCADO FOREX: ABIERTO":"● MERCADO FOREX: CERRADO";el.style.background=m.open?"#183d31":"#4a2730";el.style.color=m.open?"#7ce6b8":"#ff9aaa";return m;
 }
 function assess(candles){let closes=candles.map(x=>x.c);return {last:candles[candles.length-1],e50:ema(closes,50),e200:ema(closes,200),r:rsi(closes),a:atr(candles)}}
 function setText(id,v){$(id).textContent=v}
@@ -94,7 +93,7 @@ function updateOutcomes(bars){
  renderHistory();
 }
 async function analyze(){
-const sym=$("symbol").value, interval=$("timeframe").value;const compact=sym==="XAU/USD"?"XAU":sym.includes("JPY")?"JPY":"FX";
+const sym=$("symbol").value, interval=$("timeframe").value;const compact=sym==="XAU/USD"?"XAU":sym==="BTC/USD"?"BTC":sym.includes("JPY")?"JPY":"FX";
 $("analyze").disabled=true;setText("message","Descargando velas reales…");setText("state","● CONSULTANDO");setText("updated","Procesando");try{
 const [m1,m5,q]=await Promise.all([fetchCandles(sym,interval),fetchCandles(sym,"5min"),fetchQuote(sym)]);
 const a=assess(m1),b=assess(m5);if(!Number.isFinite(a.e200)||!Number.isFinite(b.e200)||!Number.isFinite(a.r)||!Number.isFinite(a.a))throw Error("El proveedor no devolvió suficientes velas para calcular EMA200/RSI/ATR.");
@@ -105,13 +104,29 @@ const rsiBull5=b.r>=50&&b.r<=65,rsiBear5=b.r>=35&&b.r<=50;
 let sig="ESPERAR",cls="wait",desc="Confirmación incompleta M1/M5: esperar";
 if(bullish1&&bullish5&&rsiBull1&&rsiBull5){sig="BUY · COMPRA";cls="";desc="M1 y M5 alcistas: EMA alineadas, precio sobre EMA50 y RSI confirmado"}
 else if(bearish1&&bearish5&&rsiBear1&&rsiBear5){sig="SELL · VENTA";cls="sell";desc="M1 y M5 bajistas: EMA alineadas, precio bajo EMA50 y RSI confirmado"}
-const hours=setMarketHours();if(!hours.open){sig="ESPERAR";cls="wait";desc="MERCADO FOREX CERRADO. Horario habitual: domingo 17:00 a viernes 17:00, hora Nueva York. No se generan señales operables fuera de horario.";}
+const hours=setMarketHours(sym);if(!hours.open){sig="ESPERAR";cls="wait";desc="MERCADO FOREX CERRADO. Horario habitual: domingo 17:00 a viernes 17:00, hora Nueva York. No se generan señales operables fuera de horario.";}
 const current=q.price, gap=Math.max(0,Number($("minDistance").value)||0), isBuy=sig.startsWith("BUY"), isSell=sig.startsWith("SELL");
-const p=isBuy?Math.max(current+(Number.isFinite(q.ask)?q.ask-current:0),current+gap):isSell?Math.min(current-(current-(Number.isFinite(q.bid)?q.bid:current)),current-gap):current;
-const minLevel=Math.max(0,Number($("minLevelDistance").value)||0)*1.25;const risk=Math.max(a.a*1.5,minLevel,Number.EPSILON);const rr=Number($("rr").value)||1.5;const reward=Math.max(risk*rr,minLevel,Number.EPSILON);const sl=isBuy?p-risk:isSell?p+risk:null,tp=isBuy?p+reward:isSell?p-reward:null;const amount=Math.max(0,Number($("amount").value)||0),mult=Math.max(0,Number($("multiplier").value)||0);const profit=tp===null?null:amount*mult*Math.abs(tp-p)/p,loss=sl===null?null:amount*mult*Math.abs(p-sl)/p;setText("profitEst",profit===null?"—":"≈ US$"+profit.toFixed(2));setText("lossEst",loss===null?"—":"≈ US$"+loss.toFixed(2));
-$("signal").className="signal "+cls;setText("pair",sym+" · "+interval.toUpperCase());setText("call",sig);setText("price",fmt(p,compact));setText("desc",desc);setText("rsi",a.r.toFixed(1));setText("ema50",fmt(a.e50,compact));setText("ema200",fmt(a.e200,compact));setText("entry",fmt(p,compact));setText("sl",sl===null?"—":fmt(sl,compact));setText("tp",tp===null?"—":fmt(tp,compact));setText("confirm",bullish5?"ALCISTA + RSI":bearish5?"BAJISTA + RSI":"SIN CONFIRMAR");setText("rsi5",b.r.toFixed(1));setText("ema505",fmt(b.e50,compact));setText("ema2005",fmt(b.e200,compact));setText("atr",fmt(a.a,compact));setText("state","● DATOS RECIBIDOS");const quoteDate=new Date(q.time);const quoteTime=Number.isNaN(quoteDate.getTime())?q.time:new Intl.DateTimeFormat("es-PY",{timeZone:"America/Asuncion",day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false}).format(quoteDate);setText("updated","Cotización: "+quoteTime+" (hora Paraguay) · fuente: "+q.source);addHistory(sym,interval,sig,fmt(p,compact),sl===null?"—":fmt(sl,compact),tp===null?"—":fmt(tp,compact),a.last.time);if(sl!==null&&tp!==null){signalHistory.forEach(it=>{if(it.time===a.last.time&&it.sym===sym&&it.interval===interval){it.slRaw=sl;it.tpRaw=tp}});updateOutcomes(m1);}setText("message",(hours.open?"Análisis completado con biquote. ":"MERCADO CERRADO: el feed puede mostrar cotizaciones no operables; señal bloqueada. ")+ "Bid/Ask: "+(Number.isFinite(q.bid)?fmt(q.bid,compact):"—")+" / "+(Number.isFinite(q.ask)?fmt(q.ask,compact):"—")+". Confirma precio y spread en Libertex. Horario estándar FX; no contempla feriados ni cierres especiales.");
+let p=current, pullbackReady=false;
+if(isBuy){
+  // Compra en retroceso: zona de EMA50 M1, sin perseguir cotización.
+  const target=a.e50+a.a*0.10;
+  p=Math.min(target,current-gap);
+  pullbackReady=Number.isFinite(p)&&p<current&&((current-a.e50)>=a.a*0.20);
+  if(!pullbackReady){sig="ESPERAR";cls="wait";desc="Tendencia alcista confirmada, pero falta retroceso suficiente hacia EMA50 M1. Esperar; no perseguir el precio.";}
+  else {sig="BUY LIMIT · COMPRA EN RETROCESO";cls="";desc="Tendencia alcista M1/M5 confirmada. Entrada pendiente cerca de EMA50 M1 tras retroceso; esperar que el precio alcance la zona.";}
+}else if(isSell){
+  // Venta en retroceso: zona de EMA50 M1, sin perseguir cotización.
+  const target=a.e50-a.a*0.10;
+  p=Math.max(target,current+gap);
+  pullbackReady=Number.isFinite(p)&&p>current&&((a.e50-current)>=a.a*0.20);
+  if(!pullbackReady){sig="ESPERAR";cls="wait";desc="Tendencia bajista confirmada, pero falta retroceso suficiente hacia EMA50 M1. Esperar; no perseguir el precio.";}
+  else {sig="SELL LIMIT · VENTA EN RETROCESO";cls="sell";desc="Tendencia bajista M1/M5 confirmada. Entrada pendiente cerca de EMA50 M1 tras retroceso; esperar que el precio alcance la zona.";}
+}
+const actionable=isBuy&&pullbackReady||isSell&&pullbackReady;
+const minLevel=Math.max(0,Number($("minLevelDistance").value)||0)*1.25;const risk=Math.max(a.a*1.5,minLevel,Number.EPSILON);const rr=Number($("rr").value)||1.5;const reward=Math.max(risk*rr,minLevel,Number.EPSILON);const sl=actionable?(isBuy?p-risk:isSell?p+risk:null):null,tp=actionable?(isBuy?p+reward:isSell?p-reward:null):null;const amount=Math.max(0,Number($("amount").value)||0),mult=Math.max(0,Number($("multiplier").value)||0);const profit=tp===null?null:amount*mult*Math.abs(tp-p)/p,loss=sl===null?null:amount*mult*Math.abs(p-sl)/p;setText("profitEst",profit===null?"—":"≈ US$"+profit.toFixed(2));setText("lossEst",loss===null?"—":"≈ US$"+loss.toFixed(2));
+$("signal").className="signal "+cls;setText("pair",sym+" · "+interval.toUpperCase());setText("call",sig);setText("price",fmt(p,compact));setText("desc",desc);setText("rsi",a.r.toFixed(1));setText("ema50",fmt(a.e50,compact));setText("ema200",fmt(a.e200,compact));setText("entry",fmt(p,compact));setText("sl",sl===null?"—":fmt(sl,compact));setText("tp",tp===null?"—":fmt(tp,compact));setText("confirm",bullish5?"ALCISTA + RSI":bearish5?"BAJISTA + RSI":"SIN CONFIRMAR");setText("rsi5",b.r.toFixed(1));setText("ema505",fmt(b.e50,compact));setText("ema2005",fmt(b.e200,compact));setText("atr",fmt(a.a,compact));setText("state","● DATOS RECIBIDOS");const quoteDate=new Date(q.time);const quoteTime=Number.isNaN(quoteDate.getTime())?q.time:new Intl.DateTimeFormat("es-PY",{timeZone:"America/Asuncion",day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false}).format(quoteDate);setText("updated","Cotización: "+quoteTime+" (hora Paraguay) · fuente: "+q.source);addHistory(sym,interval,sig,fmt(p,compact),sl===null?"—":fmt(sl,compact),tp===null?"—":fmt(tp,compact),a.last.time);if(sl!==null&&tp!==null){signalHistory.forEach(it=>{if(it.time===a.last.time&&it.sym===sym&&it.interval===interval){it.slRaw=sl;it.tpRaw=tp}});updateOutcomes(m1);}setText("message",(hours.open?(hours.crypto?"Análisis de Bitcoin completado con biquote (mercado crypto 24/7). ":"Análisis completado con biquote. "):"MERCADO FOREX CERRADO: señal bloqueada. ")+ "Bid/Ask: "+(Number.isFinite(q.bid)?fmt(q.bid,compact):"—")+" / "+(Number.isFinite(q.ask)?fmt(q.ask,compact):"—")+". Confirma precio y spread en Libertex. BTC/USD se considera crypto 24/7; los demás instrumentos siguen horario estándar FX y pueden tener feriados o cierres especiales.");
 }catch(e){setText("state","● ERROR / SIN DATOS");setText("message","No se pudo obtener el análisis: "+e.message+" · Revisa API key, cuota y disponibilidad del símbolo/intervalo.");setText("desc","No hay análisis actual. No operar usando datos incompletos.");}finally{$("analyze").disabled=false}}
-$("analyze").addEventListener("click",analyze);$("symbol").addEventListener("change",()=>{const s=$("symbol").value;$("minDistance").value=s==="XAU/USD"?"1.00":s.includes("JPY")?"0.018":"0.00018";$("minLevelDistance").value=s==="XAU/USD"?"1.00":s.includes("JPY")?"0.020":"0.00020";setText("pair",s);setText("call","ESPERAR");setText("desc","Pulsa Analizar mercado para descargar nuevas velas.")});$("timeframe").addEventListener("change",()=>setText("desc","Pulsa Analizar mercado para descargar nuevas velas."));$("clear").addEventListener("click",()=>{setText("message","Proveedor biquote activo; no hay clave almacenada.");setText("call","ESPERAR");});
+$("analyze").addEventListener("click",analyze);$("symbol").addEventListener("change",()=>{const s=$("symbol").value;$("minDistance").value=s==="BTC/USD"?"5.00":s==="XAU/USD"?"1.00":s.includes("JPY")?"0.018":"0.00018";$("minLevelDistance").value=s==="BTC/USD"?"10.00":s==="XAU/USD"?"1.00":s.includes("JPY")?"0.020":"0.00020";setText("pair",s);setText("call","ESPERAR");setText("desc","Pulsa Analizar mercado para descargar nuevas velas.")});$("timeframe").addEventListener("change",()=>setText("desc","Pulsa Analizar mercado para descargar nuevas velas."));$("clear").addEventListener("click",()=>{setText("message","Proveedor biquote activo; no hay clave almacenada.");setText("call","ESPERAR");});
 $("clearHistory").addEventListener("click",()=>{signalHistory=[];lastHistoryKey="";renderHistory();});
 setMarketHours();setInterval(()=>{setMarketHours();if($("autoRefresh").checked&&!$("analyze").disabled)analyze()},60000);
 </script></body></html>
